@@ -220,7 +220,7 @@ in
     };
     casks = [
       "zed"
-      "raycast"
+      "tinycast"
     ];
   };
 
