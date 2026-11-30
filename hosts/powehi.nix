@@ -14,6 +14,7 @@
     "1password"
     "wireshark-app"
     "stablyai/orca/orca"
+    "tinycast"
   ];
 
   aerospaceCrackGap.enable = true;
