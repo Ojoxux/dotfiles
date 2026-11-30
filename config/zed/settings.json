@@ -15,7 +15,7 @@
   },
   "buffer_font_family": "Ioskeley Mono",
   "terminal": {
-    "font_family": "Ioskeley Mono",
+    "font_family": "Ioskeley Mono Term",
   },
   "vim_mode": false,
   "base_keymap": "Cursor",
