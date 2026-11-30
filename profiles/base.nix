@@ -36,6 +36,8 @@
     nerd-fonts.blex-mono
     nerd-fonts.fira-code
     source-han-code-jp
+    ioskeley-mono.standard
+    ioskeley-mono.term
   ];
 
   imports = [
