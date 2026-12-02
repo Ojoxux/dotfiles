@@ -13,9 +13,9 @@
     },
     "model_parameters": [],
   },
-  "buffer_font_family": "Ioskeley Mono",
+  "buffer_font_family": "OpenMono",
   "terminal": {
-    "font_family": "Ioskeley Mono Term",
+    "font_family": "OpenMono Nerd",
   },
   "vim_mode": false,
   "base_keymap": "Cursor",

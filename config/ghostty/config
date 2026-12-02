@@ -1,6 +1,6 @@
 background-blur-radius = 2
 background-opacity = 0.9
-font-family = BlexMono Nerd Font Mono
+font-family = OpenMono Nerd
 font-size = 14
 mouse-hide-while-typing = true
 theme = dark:koda-dark,light:koda-light

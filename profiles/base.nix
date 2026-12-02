@@ -1,4 +1,29 @@
 { lib, pkgs, username, ... }:
+let
+  openMonoVersion = "1.001";
+  openMonoRelease = "https://github.com/anomalyco/openmono/releases/download/v${openMonoVersion}";
+  openMono = pkgs.runCommand "openmono-${openMonoVersion}" {
+    nativeBuildInputs = [ pkgs.unzip ];
+    regular = pkgs.fetchurl {
+      url = "${openMonoRelease}/OpenMono-${openMonoVersion}.zip";
+      hash = "sha256-lDK1CMseeoOSYmFuaWfFjNr88Y0e9tukbRGsNpVjdHc=";
+    };
+    nerd = pkgs.fetchurl {
+      url = "${openMonoRelease}/OpenMonoNerd-${openMonoVersion}.zip";
+      hash = "sha256-HOQfwJ7BgCROzBwV0B2it1X+SRKMR5ZLiiPnYx3A5mc=";
+    };
+  } ''
+    unzip -q "$regular"
+    unzip -q "$nerd"
+
+    mkdir -p "$out/share/fonts/truetype"
+    install -m644 OpenMono*/ttf/*.ttf "$out/share/fonts/truetype/"
+
+    mkdir -p "$out/share/licenses/openmono" "$out/share/licenses/openmono-nerd"
+    cp OpenMono-${openMonoVersion}/OFL.txt "$out/share/licenses/openmono/"
+    cp -r OpenMonoNerd-${openMonoVersion}/{OFL.txt,NERD-FONTS.md,licenses} "$out/share/licenses/openmono-nerd/"
+  '';
+in
 {
   home.username = username;
   home.homeDirectory = lib.mkForce "/Users/${username}";
@@ -35,6 +60,7 @@
     nerd-fonts.hack
     nerd-fonts.blex-mono
     nerd-fonts.fira-code
+    openMono
     source-han-code-jp
     ioskeley-mono.standard
     ioskeley-mono.term
