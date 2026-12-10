@@ -1,5 +1,5 @@
 diff --git a/Sources/DockController.swift b/Sources/DockController.swift
-index 1b7dab5..d92f712 100644
+index 1b7dab5..ef0eacb 100644
 --- a/Sources/DockController.swift
 +++ b/Sources/DockController.swift
 @@ -40,6 +40,8 @@ final class DockController {
@@ -11,7 +11,7 @@ index 1b7dab5..d92f712 100644
  
      init(model: DockModel) {
          self.model = model
-@@ -96,13 +98,28 @@ final class DockController {
+@@ -96,13 +98,29 @@ final class DockController {
          mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
              MainActor.assumeIsolated { self?.tick() }
          }
@@ -22,6 +22,7 @@ index 1b7dab5..d92f712 100644
 +                if on != self.crackGapOn {
 +                    self.crackGapOn = on
 +                    self.relayout()
++                    self.updateLabel(self.model.hoveredID)
 +                }
 +            }
 +        }
@@ -41,7 +42,7 @@ index 1b7dab5..d92f712 100644
                        width: l.barWidth, height: l.barHeight)
      }
  
-@@ -113,7 +130,7 @@ final class DockController {
+@@ -113,7 +131,7 @@ final class DockController {
      }
  
      func relayout() {
@@ -50,7 +51,7 @@ index 1b7dab5..d92f712 100644
          if layout != model.layout { model.layout = layout }
          panel.setFrame(shown ? shownFrame() : hiddenFrame(), display: true)
      }
-@@ -174,9 +191,27 @@ final class DockController {
+@@ -174,9 +192,27 @@ final class DockController {
          let size = labelHost.fittingSize
          let f = screen.frame
          var x = panel.frame.minX + center - size.width / 2

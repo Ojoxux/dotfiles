@@ -1,4 +1,4 @@
-{ stdenvNoCC, fetchFromGitHub, crackGapWidth ? 0, crackGapStateFile ? "" }:
+{ lib, stdenvNoCC, fetchFromGitHub, crackGapWidth ? 0, crackGapStateFile ? "" }:
 stdenvNoCC.mkDerivation {
   pname = "widedock";
   version = "0-unstable-2026-12-09";
@@ -14,8 +14,8 @@ stdenvNoCC.mkDerivation {
 
   postPatch = ''
     substituteInPlace Sources/DockController.swift \
-      --replace-fail @crackGapWidth@ ${toString crackGapWidth} \
-      --replace-fail @crackGapStateFile@ ${crackGapStateFile}
+      --replace-fail @crackGapWidth@ ${lib.escapeShellArg (toString crackGapWidth)} \
+      --replace-fail @crackGapStateFile@ ${lib.escapeShellArg crackGapStateFile}
   '';
 
   __noChroot = true;
@@ -23,7 +23,16 @@ stdenvNoCC.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
-    export DEVELOPER_DIR=$(/usr/bin/xcode-select -p)
+    macros=Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib
+    DEVELOPER_DIR=$(/usr/bin/xcode-select -p)
+    if [ ! -e "$DEVELOPER_DIR/$macros" ]; then
+      DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+    fi
+    if [ ! -e "$DEVELOPER_DIR/$macros" ]; then
+      echo "WideDock needs full Xcode (SwiftUI macros are not in Command Line Tools). Install Xcode and run: sudo xcode-select -s /Applications/Xcode.app" >&2
+      exit 1
+    fi
+    export DEVELOPER_DIR
     export HOME=$TMPDIR
     export PATH=/usr/bin:/bin:/usr/sbin:/sbin
     unset SDKROOT
