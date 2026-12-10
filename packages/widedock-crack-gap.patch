@@ -1,0 +1,128 @@
+diff --git a/Sources/DockController.swift b/Sources/DockController.swift
+index 1b7dab5..4768993 100644
+--- a/Sources/DockController.swift
++++ b/Sources/DockController.swift
+@@ -40,6 +40,8 @@ final class DockController {
+     private var menuOpen = false
+     private var cancellables = Set<AnyCancellable>()
+     private var mouseTimer: Timer?
++    private var crackGapTimer: Timer?
++    private var crackGapOn = CrackGap.isOn()
+ 
+     init(model: DockModel) {
+         self.model = model
+@@ -96,13 +98,29 @@ final class DockController {
+         mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+             MainActor.assumeIsolated { self?.tick() }
+         }
++        crackGapTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
++            MainActor.assumeIsolated {
++                guard let self else { return }
++                let on = CrackGap.isOn()
++                if on != self.crackGapOn {
++                    self.crackGapOn = on
++                    self.relayout()
++                    self.updateLabel(self.model.hoveredID)
++                }
++            }
++        }
+     }
+ 
+     // MARK: Geometry
+ 
++    private var leftInset: CGFloat {
++        crackGapOn && CrackGap.isBuiltIn(screen) ? CrackGap.width : 0
++    }
++
+     private func shownFrame() -> NSRect {
+         let l = model.layout, f = screen.frame
+-        return NSRect(x: (f.midX - l.barWidth / 2).rounded(), y: f.minY + settings.bottomGap,
++        let midX = f.minX + leftInset + (f.width - leftInset) / 2
++        return NSRect(x: (midX - l.barWidth / 2).rounded(), y: f.minY + settings.bottomGap,
+                       width: l.barWidth, height: l.barHeight)
+     }
+ 
+@@ -113,7 +131,7 @@ final class DockController {
+     }
+ 
+     func relayout() {
+-        let layout = model.computeLayout(width: screen.frame.width - 2 * settings.sideMargin)
++        let layout = model.computeLayout(width: screen.frame.width - leftInset - 2 * settings.sideMargin)
+         if layout != model.layout { model.layout = layout }
+         panel.setFrame(shown ? shownFrame() : hiddenFrame(), display: true)
+     }
+@@ -139,7 +157,7 @@ final class DockController {
+             let hot = panel.frame.insetBy(dx: -2, dy: -2)
+             if NSMouseInRect(m, hot, false) || menuOpen || model.dropTargetID != nil || (atEdge && mouseScreen == screen) {
+                 lastInside = Date()
+-            } else if Date().timeIntervalSince(lastInside) > 0.35 {
++            } else if Date().timeIntervalSince(lastInside) > @hideDelay@ {
+                 setShown(false)
+             }
+         }
+@@ -174,9 +192,27 @@ final class DockController {
+         let size = labelHost.fittingSize
+         let f = screen.frame
+         var x = panel.frame.minX + center - size.width / 2
+-        x = min(max(x, f.minX + 4), f.maxX - size.width - 4)
++        x = min(max(x, f.minX + leftInset + 4), f.maxX - size.width - 4)
+         let y = shownFrame().maxY + model.layout.icon * (settings.hoverScale - 1) + 6
+         label.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+         label.orderFrontRegardless()
+     }
+ }
++
++/// Keeps the bar off the cracked left edge of the built-in display, following the AeroSpace crack-gap toggle.
++enum CrackGap {
++    static let width: CGFloat = @crackGapWidth@
++    static let stateFile = "@crackGapStateFile@"
++
++    static func isOn() -> Bool {
++        guard width > 0 else { return false }
++        let state = (try? String(contentsOfFile: stateFile, encoding: .utf8))?
++            .trimmingCharacters(in: .whitespacesAndNewlines)
++        return state != "off"
++    }
++
++    static func isBuiltIn(_ screen: NSScreen) -> Bool {
++        guard let n = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
++        return CGDisplayIsBuiltin(n.uint32Value) != 0
++    }
++}
+diff --git a/Sources/DockModel.swift b/Sources/DockModel.swift
+--- a/Sources/DockModel.swift
++++ b/Sources/DockModel.swift
+@@ -144,6 +144,6 @@ final class DockModel: ObservableObject {
+     func computeLayout(width: CGFloat) -> DockLayout {
+         let iconCount = CGFloat(items.filter { $0.kind != .separator }.count)
+         let sepCount = CGFloat(items.filter { $0.kind == .separator }.count)
+-        let gapRatio = CGFloat(settings.spacing), padRatio: CGFloat = 0.16, sepRatio: CGFloat = 0.12
++        let gapRatio = CGFloat(settings.spacing), padRatio: CGFloat = 0.08, sepRatio: CGFloat = 0.12
+         let units = iconCount + sepCount * sepRatio + CGFloat(max(items.count - 1, 0)) * gapRatio + 2 * padRatio
+         let icon = max(24, min(CGFloat(settings.maxIconSize), floor(width / max(units, 1))))
+diff --git a/Sources/DockView.swift b/Sources/DockView.swift
+--- a/Sources/DockView.swift
++++ b/Sources/DockView.swift
+@@ -24,7 +24,13 @@ struct DockView: View {
+         .padding(.top, l.topPad)
+         .padding(.bottom, l.bottomPad)
+         .frame(width: l.barWidth, height: l.barHeight, alignment: .top)
+-        .background(DockBackground(cornerRadius: l.cornerRadius))
++        .background {
++            let backgroundPadding = l.icon * 0.02
++            DockBackground(cornerRadius: l.cornerRadius)
++                .padding(.horizontal, l.pad - backgroundPadding)
++                .padding(.top, l.topPad - backgroundPadding)
++                .padding(.bottom, l.bottomPad / 2)
++        }
+         .onDrop(of: [.fileURL], delegate: ItemDropDelegate(target: nil, model: model))
+         .contextMenu { AppMenuItems() }
+     }
+@@ -99,6 +105,7 @@ struct DockIconView: View {
+                 .fill(Color.primary.opacity(item.active ? 0.95 : 0.6))
+                 .frame(width: layout.dotArea * 0.8, height: layout.dotArea * 0.8)
+                 .frame(height: layout.dotArea)
++                .offset(y: -layout.dotSpacing * 1.5)
+                 .opacity(item.running ? 1 : 0)
+         }
+         .frame(width: layout.icon)

@@ -78,6 +78,12 @@ in
         割れ幅はマシンの個体ごとに違うので、ホスト側で実測値を指定する。
       '';
     };
+
+    stateFile = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = crackGapStateFile;
+    };
   };
 
   config = lib.mkIf cfg.enable {
