@@ -1,4 +1,4 @@
-{ username, dotfilesPath, vitePlus, ... }:
+{ config, pkgs, username, dotfilesPath, vitePlus, ... }:
 {
   networking.hostName = "powehi";
   users.users.${username}.home = "/Users/${username}";
@@ -15,6 +15,13 @@
     "wireshark-app"
     "stablyai/orca/orca"
     "tinycast"
+  ];
+
+  environment.systemPackages = [
+    (pkgs.callPackage ../packages/widedock.nix {
+      crackGapWidth = config.aerospaceCrackGap.width;
+      crackGapStateFile = config.aerospaceCrackGap.stateFile;
+    })
   ];
 
   aerospaceCrackGap.enable = true;

@@ -1,0 +1,81 @@
+diff --git a/Sources/DockController.swift b/Sources/DockController.swift
+index 1b7dab5..d92f712 100644
+--- a/Sources/DockController.swift
++++ b/Sources/DockController.swift
+@@ -40,6 +40,8 @@ final class DockController {
+     private var menuOpen = false
+     private var cancellables = Set<AnyCancellable>()
+     private var mouseTimer: Timer?
++    private var crackGapTimer: Timer?
++    private var crackGapOn = CrackGap.isOn()
+ 
+     init(model: DockModel) {
+         self.model = model
+@@ -96,13 +98,28 @@ final class DockController {
+         mouseTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+             MainActor.assumeIsolated { self?.tick() }
+         }
++        crackGapTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
++            MainActor.assumeIsolated {
++                guard let self else { return }
++                let on = CrackGap.isOn()
++                if on != self.crackGapOn {
++                    self.crackGapOn = on
++                    self.relayout()
++                }
++            }
++        }
+     }
+ 
+     // MARK: Geometry
+ 
++    private var leftInset: CGFloat {
++        crackGapOn && CrackGap.isBuiltIn(screen) ? CrackGap.width : 0
++    }
++
+     private func shownFrame() -> NSRect {
+         let l = model.layout, f = screen.frame
+-        return NSRect(x: (f.midX - l.barWidth / 2).rounded(), y: f.minY + settings.bottomGap,
++        let midX = f.minX + leftInset + (f.width - leftInset) / 2
++        return NSRect(x: (midX - l.barWidth / 2).rounded(), y: f.minY + settings.bottomGap,
+                       width: l.barWidth, height: l.barHeight)
+     }
+ 
+@@ -113,7 +130,7 @@ final class DockController {
+     }
+ 
+     func relayout() {
+-        let layout = model.computeLayout(width: screen.frame.width - 2 * settings.sideMargin)
++        let layout = model.computeLayout(width: screen.frame.width - leftInset - 2 * settings.sideMargin)
+         if layout != model.layout { model.layout = layout }
+         panel.setFrame(shown ? shownFrame() : hiddenFrame(), display: true)
+     }
+@@ -174,9 +191,27 @@ final class DockController {
+         let size = labelHost.fittingSize
+         let f = screen.frame
+         var x = panel.frame.minX + center - size.width / 2
+-        x = min(max(x, f.minX + 4), f.maxX - size.width - 4)
++        x = min(max(x, f.minX + leftInset + 4), f.maxX - size.width - 4)
+         let y = shownFrame().maxY + model.layout.icon * (settings.hoverScale - 1) + 6
+         label.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+         label.orderFrontRegardless()
+     }
+ }
++
++/// Keeps the bar off the cracked left edge of the built-in display, following the AeroSpace crack-gap toggle.
++enum CrackGap {
++    static let width: CGFloat = @crackGapWidth@
++    static let stateFile = "@crackGapStateFile@"
++
++    static func isOn() -> Bool {
++        guard width > 0 else { return false }
++        let state = (try? String(contentsOfFile: stateFile, encoding: .utf8))?
++            .trimmingCharacters(in: .whitespacesAndNewlines)
++        return state != "off"
++    }
++
++    static func isBuiltIn(_ screen: NSScreen) -> Bool {
++        guard let n = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
++        return CGDisplayIsBuiltin(n.uint32Value) != 0
++    }
++}
