@@ -1,4 +1,4 @@
-{ lib, stdenvNoCC, fetchFromGitHub, crackGapWidth ? 0, crackGapStateFile ? "" }:
+{ lib, stdenvNoCC, fetchFromGitHub, crackGapWidth ? 0, crackGapStateFile ? "", hideDelay ? 0.35 }:
 stdenvNoCC.mkDerivation {
   pname = "widedock";
   version = "0-unstable-2026-12-09";
@@ -15,7 +15,8 @@ stdenvNoCC.mkDerivation {
   postPatch = ''
     substituteInPlace Sources/DockController.swift \
       --replace-fail @crackGapWidth@ ${lib.escapeShellArg (toString crackGapWidth)} \
-      --replace-fail @crackGapStateFile@ ${lib.escapeShellArg crackGapStateFile}
+      --replace-fail @crackGapStateFile@ ${lib.escapeShellArg crackGapStateFile} \
+      --replace-fail @hideDelay@ ${lib.escapeShellArg (toString hideDelay)}
   '';
 
   __noChroot = true;

@@ -21,6 +21,7 @@
     (pkgs.callPackage ../packages/widedock.nix {
       crackGapWidth = config.aerospaceCrackGap.width;
       crackGapStateFile = config.aerospaceCrackGap.stateFile;
+      hideDelay = 0.1;
     })
   ];
 

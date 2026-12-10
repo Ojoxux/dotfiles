@@ -1,5 +1,5 @@
 diff --git a/Sources/DockController.swift b/Sources/DockController.swift
-index 1b7dab5..ef0eacb 100644
+index 1b7dab5..4768993 100644
 --- a/Sources/DockController.swift
 +++ b/Sources/DockController.swift
 @@ -40,6 +40,8 @@ final class DockController {
@@ -51,6 +51,15 @@ index 1b7dab5..ef0eacb 100644
          if layout != model.layout { model.layout = layout }
          panel.setFrame(shown ? shownFrame() : hiddenFrame(), display: true)
      }
+@@ -139,7 +157,7 @@ final class DockController {
+             let hot = panel.frame.insetBy(dx: -2, dy: -2)
+             if NSMouseInRect(m, hot, false) || menuOpen || model.dropTargetID != nil || (atEdge && mouseScreen == screen) {
+                 lastInside = Date()
+-            } else if Date().timeIntervalSince(lastInside) > 0.35 {
++            } else if Date().timeIntervalSince(lastInside) > @hideDelay@ {
+                 setShown(false)
+             }
+         }
 @@ -174,9 +192,27 @@ final class DockController {
          let size = labelHost.fittingSize
          let f = screen.frame
@@ -80,3 +89,40 @@ index 1b7dab5..ef0eacb 100644
 +        return CGDisplayIsBuiltin(n.uint32Value) != 0
 +    }
 +}
+diff --git a/Sources/DockModel.swift b/Sources/DockModel.swift
+--- a/Sources/DockModel.swift
++++ b/Sources/DockModel.swift
+@@ -144,6 +144,6 @@ final class DockModel: ObservableObject {
+     func computeLayout(width: CGFloat) -> DockLayout {
+         let iconCount = CGFloat(items.filter { $0.kind != .separator }.count)
+         let sepCount = CGFloat(items.filter { $0.kind == .separator }.count)
+-        let gapRatio = CGFloat(settings.spacing), padRatio: CGFloat = 0.16, sepRatio: CGFloat = 0.12
++        let gapRatio = CGFloat(settings.spacing), padRatio: CGFloat = 0.08, sepRatio: CGFloat = 0.12
+         let units = iconCount + sepCount * sepRatio + CGFloat(max(items.count - 1, 0)) * gapRatio + 2 * padRatio
+         let icon = max(24, min(CGFloat(settings.maxIconSize), floor(width / max(units, 1))))
+diff --git a/Sources/DockView.swift b/Sources/DockView.swift
+--- a/Sources/DockView.swift
++++ b/Sources/DockView.swift
+@@ -24,7 +24,13 @@ struct DockView: View {
+         .padding(.top, l.topPad)
+         .padding(.bottom, l.bottomPad)
+         .frame(width: l.barWidth, height: l.barHeight, alignment: .top)
+-        .background(DockBackground(cornerRadius: l.cornerRadius))
++        .background {
++            let backgroundPadding = l.icon * 0.02
++            DockBackground(cornerRadius: l.cornerRadius)
++                .padding(.horizontal, l.pad - backgroundPadding)
++                .padding(.top, l.topPad - backgroundPadding)
++                .padding(.bottom, l.bottomPad / 2)
++        }
+         .onDrop(of: [.fileURL], delegate: ItemDropDelegate(target: nil, model: model))
+         .contextMenu { AppMenuItems() }
+     }
+@@ -99,6 +105,7 @@ struct DockIconView: View {
+                 .fill(Color.primary.opacity(item.active ? 0.95 : 0.6))
+                 .frame(width: layout.dotArea * 0.8, height: layout.dotArea * 0.8)
+                 .frame(height: layout.dotArea)
++                .offset(y: -layout.dotSpacing * 1.5)
+                 .opacity(item.running ? 1 : 0)
+         }
+         .frame(width: layout.icon)
