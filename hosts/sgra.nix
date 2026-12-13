@@ -42,6 +42,8 @@
 
   users.users.${username} = {
     isNormalUser = true;
+    # WSL のログインセッションはすぐ閉じる。linger が無いと約10秒後に user manager が止まり、tmux のペインごと落ちる
+    linger = true;
     extraGroups = [ "wheel" "docker" ];
     shell = pkgs.zsh;
   };
