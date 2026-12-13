@@ -79,6 +79,13 @@
       bind -T copy-mode-vi y send -X copy-selection
       bind -T copy-mode-vi Y send -X copy-line
       bind-key C-p paste-buffer
+      # 空白だけの選択で Windows のクリップボードを上書きしない
+      set -g @copy-nonblank 'b=$(cat); case "$b" in *[![:space:]]*) printf "%s" "$b" | tmux load-buffer -w - ;; esac'
+      bind -T copy-mode-vi MouseDragEnd1Pane send -X copy-pipe-and-cancel -CP "#{@copy-nonblank}"
+      bind -T copy-mode-vi DoubleClick1Pane select-pane \; if -F "#{mouse_word}" { send -X select-word ; run-shell -d 0.3 ; send -X copy-pipe-and-cancel -CP "#{@copy-nonblank}" }
+      bind -T copy-mode-vi TripleClick1Pane select-pane \; send -X select-line \; run-shell -d 0.3 \; send -X copy-pipe-and-cancel -CP "#{@copy-nonblank}"
+      bind -n DoubleClick1Pane select-pane -t = \; if -F "#{||:#{pane_in_mode},#{mouse_any_flag}}" { send -M } { if -F "#{mouse_word}" { copy-mode -H ; send -X select-word ; run-shell -d 0.3 ; send -X copy-pipe-and-cancel -CP "#{@copy-nonblank}" } }
+      bind -n TripleClick1Pane select-pane -t = \; if -F "#{||:#{pane_in_mode},#{mouse_any_flag}}" { send -M } { copy-mode -H ; send -X select-line ; run-shell -d 0.3 ; send -X copy-pipe-and-cancel -CP "#{@copy-nonblank}" }
 
       bind r run-shell "printf '\\e[?25h\\e[2 q'; tmux display-message 'cursor restored'"
     '';
