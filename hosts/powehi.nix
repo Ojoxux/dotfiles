@@ -15,6 +15,7 @@
     "wireshark-app"
     "stablyai/orca/orca"
     "tinycast"
+    "rex-app"
   ];
 
   environment.systemPackages = [
@@ -27,6 +28,12 @@
 
   aerospaceCrackGap.enable = true;
   aerospaceCrackGap.width = 100;
+
+  system.defaults.CustomUserPreferences."com.superlogical.rex" = {
+    "Workspace.terminalFontName" = "OpenMono Nerd";
+    "Workspace.terminalFontPointSize" = 14;
+    "Workspace.terminalCursorStyle" = "block";
+  };
 
   home-manager.useGlobalPkgs = true;
   home-manager.useUserPackages = true;

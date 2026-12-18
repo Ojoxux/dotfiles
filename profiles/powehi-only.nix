@@ -8,7 +8,10 @@ let
   '';
 in
 {
-  imports = [ ./base.nix ];
+  imports = [
+    ./base.nix
+    ../modules/rex.nix
+  ];
 
   home.packages = with pkgs; [
     brewCasks.codex
