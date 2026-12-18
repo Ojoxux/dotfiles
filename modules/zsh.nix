@@ -63,6 +63,10 @@
         *":$PNPM_HOME:"*) ;;
         *) export PATH="$PNPM_HOME:$PATH" ;;
       esac
+      case ":$PATH:" in
+        *":$PNPM_HOME/bin:"*) ;;
+        *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+      esac
 
       [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
       export BUN_INSTALL="$HOME/.bun"
