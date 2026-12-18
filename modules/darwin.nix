@@ -11,6 +11,11 @@ let
     printf '%s' "''${AEROSPACE_FOCUSED_WORKSPACE:-?}" | /usr/bin/nc -u -w 0 127.0.0.1 17371 >/dev/null 2>&1 || true
     exit 0
   '';
+  dockReserveReset = pkgs.writeShellScript "dock-reserve-reset" ''
+    /usr/bin/osascript -e 'tell application "System Events" to set autohide of dock preferences to false'
+    /bin/sleep 1
+    /usr/bin/osascript -e 'tell application "System Events" to set autohide of dock preferences to true'
+  '';
   mkAerospaceConfig = name: settings:
     (pkgs.formats.toml { }).generate name (stripNulls settings);
 
@@ -151,6 +156,7 @@ in
         r = [ "flatten-workspace-tree" "mode main" ];
         f = [ "layout floating tiling" "mode main" ];
         backspace = [ "close-all-windows-but-current" "mode main" ];
+        d = [ "exec-and-forget ${dockReserveReset}" "mode main" ];
       };
 
       on-window-detected = [
