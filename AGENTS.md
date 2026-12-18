@@ -93,6 +93,7 @@ powehi固有機能。内蔵ディスプレイの割れた部分を避けるた�
 - Rectangleはウィンドウ操作がAeroSpaceと衝突するので、AeroSpaceが有効なときはactivationで終了させ、ログイン項目からも外す。
 - service modeには`ctrl-shift-0`も割り当てている。`ctrl-shift-semicolon`はJISキーボードで押しにくく、Electronアプリに横取りされることもあるため。
 - service modeを経由しないレイアウトリセット(`flatten-workspace-tree`)を複数のキーに割り当てている。Codexが他のキーを横取りしても、どれかは効くようにするため。
+- service modeの`d`(`dockReserveReset`)は、Dockの自動非表示を System Events 経由でオフ→オンし直す。WideDockが`defaults`相当の書き込みと`killall Dock`で純正Dockを隠すと、macOSが画面下にDockの高さ分(visibleFrame)を確保したまま更新しないことがあり、AeroSpaceがその分を空けてしまう。`killall Dock`や`defaults`の書き直しでは直らず、System Events経由のトグルでだけ解消した。
 
 ## その他の個別事情
 
